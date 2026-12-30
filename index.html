@@ -128,9 +128,8 @@ async function ask(){
         {role:"user",content:text}
       ]})
     });
-    const d = await r.json();
-    const reply = d.choices?.[0]?.message?.content || "Sorry, Nexora could not reply. Try again.";
-    chat.innerHTML = chat.innerHTML.replace("Nexora: Thinking...","Nexora: " + reply);
+    const d = await r.json()
+const reply = d.choices?.[0]?.message?.content || JSON.stringify(d);    chat.innerHTML = chat.innerHTML.replace("Nexora: Thinking...","Nexora: " + reply);
   }catch(e){
     chat.innerHTML = chat.innerHTML.replace("Nexora: Thinking...","Nexora: Network error. Try again.");
   }
