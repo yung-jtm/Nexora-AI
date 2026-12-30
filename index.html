@@ -104,7 +104,38 @@ footer {
     <p>Building smarter digital experiences for everyone.</p>
   </div>
 </section>
-
+<section style="max-width:700px;margin:40px auto;padding:20px">
+<h2>Ask Nexora AI</h2>
+<div id="chat" style="text-align:left;background:#111827;padding:15px;border-radius:15px;min-height:120px;margin-bottom:15px">Nexora: Hi, ask me anything about business, posters, or ideas.</div>
+<input id="q" placeholder="Type your question..." style="width:75%;padding:14px;border-radius:10px;border:none">
+<button onclick="ask()" style="padding:14px 18px;border:none;border-radius:10px;background:#2563eb;color:white;font-weight:bold">Send</button>
+</section>
+<script>
+const KEY = "PASTE_YOUR_KEY_HERE";
+async function ask(){
+  const q = document.getElementById("q");
+  const chat = document.getElementById("chat");
+  const text = q.value.trim();
+  if(!text) return;
+  chat.innerHTML += "<br><br>You: " + text + "<br><br>Nexora: Thinking...";
+  q.value = "";
+  try{
+    const r = await fetch("https://openrouter.ai/api/v1/chat/completions",{
+      method:"POST",
+      headers:{"Authorization":"Bearer " + KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({model:"openrouter/free",messages:[
+        {role:"system",content:"You are Nexora AI, created by Yung JTM. Help Kenyan small businesses with short, clear answers. If they need posters or design, mention PixelPro Designs."},
+        {role:"user",content:text}
+      ]})
+    });
+    const d = await r.json();
+    const reply = d.choices?.[0]?.message?.content || "Sorry, Nexora could not reply. Try again.";
+    chat.innerHTML = chat.innerHTML.replace("Nexora: Thinking...","Nexora: " + reply);
+  }catch(e){
+    chat.innerHTML = chat.innerHTML.replace("Nexora: Thinking...","Nexora: Network error. Try again.");
+  }
+}
+</script>
 <footer>
   © 2026 Nexora AI. All rights reserved.
 </footer>
