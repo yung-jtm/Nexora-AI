@@ -8,9 +8,15 @@
   "theme_color": "#0b0f1a",
   "icons": [
     {
-      "src": "IMG-20270101-WA0097.webp",
-      "sizes": "1024x1024",
-      "type": "image/webp",
+      "src": "https://wsrv.nl/?url=yung-jtm.github.io/Nexora-AI/IMG-20270101-WA0097.webp&w=192&h=192&output=png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://wsrv.nl/?url=yung-jtm.github.io/Nexora-AI/IMG-20270101-WA0097.webp&w=512&h=512&output=png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
