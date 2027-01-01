@@ -4,7 +4,7 @@
 <style>
 body{margin:0;background:#111;color:#fff;font-family:Arial;text-align:center;overflow:hidden}
 #top{padding:8px;font-size:20px;font-weight:bold}
-canvas{background:#1a8f3c;display:block;margin:auto;touch-action:none}
+canvas{background:repeating-linear-gradient(#1a8f3c 0 56px,#178237 56px 112px);display:block;margin:auto;touch-action:none}
 button{position:fixed;bottom:25px;width:75px;height:75px;border-radius:50%;border:0;font-weight:bold;font-size:16px}
 #pass{right:105px;background:#fff}
 #shoot{right:15px;background:#ffd400}
@@ -17,18 +17,34 @@ button{position:fixed;bottom:25px;width:75px;height:75px;border-radius:50%;borde
 <button id="pass">PASS</button><button id="shoot">SHOOT</button>
 <script>
 const cv=document.getElementById("c"),x=cv.getContext("2d"),topEl=document.getElementById("top");
-let W=380,H=560,score=[0,0],time=90,last=Date.now(),joy={x:0,y:0},owner=null,ball={x:190,y:280,vx:0,vy:0};
-function team(c,ys){return ys.map((p,i)=>({x:p[0],y:p[1],hx:p[0],hy:p[1],c:c}))}
+let W=380,H=560,score=[0,0],time=90,last=Date.now(),joy={x:0,y:0},owner=null,ball,msg="",msgT=0;
+function team(c,ys){return ys.map(p=>({x:p[0],y:p[1],hx:p[0],hy:p[1],c:c,run:Math.random()*9}))}
 let blue,red,me;
 function reset(kick){
-blue=team("blue",[[190,500],[70,420],[310,420],[120,330],[260,330]]);
-red=team("red",[[190,60],[70,140],[310,140],[120,230],[260,230]]);
+blue=team("#1565ff",[[190,515],[70,420],[310,420],[120,330],[260,330]]);
+red=team("#e53935",[[190,45],[70,140],[310,140],[120,230],[260,230]]);
 ball={x:190,y:280,vx:0,vy:0};owner=kick?red[3]:blue[3];me=blue[3];
 }
 reset(0);
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function nearest(list,p){return list.slice().sort((a,b)=>dist(a,p)-dist(b,p))[0]}
-function move(p,tx,ty,s){let d=Math.hypot(tx-p.x,ty-p.y);if(d>2){p.x+=(tx-p.x)/d*s;p.y+=(ty-p.y)/d*s}}
+function move(p,tx,ty,s){let d=Math.hypot(tx-p.x,ty-p.y);if(d>3){p.x+=(tx-p.x)/d*s;p.y+=(ty-p.y)/d*s;p.run+=0.35}}
+function human(p){
+let s=Math.sin(p.run)*7;
+x.fillStyle="rgba(0,0,0,.3)";x.beginPath();x.ellipse(p.x,p.y+17,13,5,0,0,7);x.fill();
+x.strokeStyle="#222";x.lineWidth=5;x.lineCap="round";
+x.beginPath();x.moveTo(p.x-3,p.y+6);x.lineTo(p.x-4+s,p.y+17);x.stroke();
+x.beginPath();x.moveTo(p.x+3,p.y+6);x.lineTo(p.x+4-s,p.y+17);x.stroke();
+x.strokeStyle="#8d5524";x.lineWidth=4;
+x.beginPath();x.moveTo(p.x-8,p.y-4);x.lineTo(p.x-12,p.y+5-s*0.6);x.stroke();
+x.beginPath();x.moveTo(p.x+8,p.y-4);x.lineTo(p.x+12,p.y+5+s*0.6);x.stroke();
+x.fillStyle="#fff";x.fillRect(p.x-7,p.y+2,14,8);
+x.fillStyle=p.c;x.fillRect(p.x-9,p.y-10,18,14);
+x.fillStyle="#fff";x.font="bold 9px Arial";x.textAlign="center";x.fillText("7",p.x,p.y+1);
+x.fillStyle="#8d5524";x.beginPath();x.arc(p.x,p.y-16,7,0,7);x.fill();
+x.fillStyle="#111";x.beginPath();x.arc(p.x,p.y-19,7,Math.PI,0);x.fill();
+if(p===me){x.strokeStyle="yellow";x.lineWidth=3;x.beginPath();x.ellipse(p.x,p.y+18,16,6,0,0,7);x.stroke()}
+}
 function draw(){
 x.clearRect(0,0,W,H);
 x.strokeStyle="#fff";x.lineWidth=3;x.strokeRect(15,15,W-30,H-30);
@@ -36,49 +52,51 @@ x.beginPath();x.moveTo(15,H/2);x.lineTo(W-15,H/2);x.stroke();
 x.beginPath();x.arc(W/2,H/2,55,0,7);x.stroke();
 x.strokeRect(110,15,160,70);x.strokeRect(110,H-85,160,70);
 x.fillStyle="#fff";x.fillRect(150,5,80,10);x.fillRect(150,H-15,80,10);
-[...blue,...red].forEach(p=>{
-x.beginPath();x.arc(p.x,p.y,14,0,7);x.fillStyle=p.c;x.fill();
-x.strokeStyle=p===me?"yellow":"#fff";x.lineWidth=p===me?4:2;x.stroke();
-});
-x.beginPath();x.arc(ball.x,ball.y,8,0,7);x.fillStyle="#fff";x.fill();x.strokeStyle="#000";x.stroke();
+[...blue,...red].sort((a,b)=>a.y-b.y).forEach(human);
+x.beginPath();x.arc(ball.x,ball.y,8,0,7);x.fillStyle="#fff";x.fill();x.strokeStyle="#000";x.lineWidth=2;x.stroke();
+x.fillStyle="#000";x.beginPath();x.arc(ball.x,ball.y,3,0,7);x.fill();
+if(msg){x.fillStyle="rgba(0,0,0,.65)";x.fillRect(40,240,300,70);x.fillStyle="#ffd400";x.font="bold 36px Arial";x.textAlign="center";x.fillText(msg,190,287)}
 }
-function goal(i){score[i]++;alert(i?"CPU GOAL":"GOAL! ⚽");reset(i?0:1)}
+function goal(i){score[i]++;msg=i?"CPU GOAL":"GOAL! ⚽";msgT=Date.now()+1600;setTimeout(()=>reset(i?0:1),900)}
 function update(){
-let now=Date.now();if(now-last>1000){time--;last=now;if(time<=0){alert("FULL TIME "+score[0]+"-"+score[1]);score=[0,0];time=90;reset(0)}}
+let now=Date.now();if(now-last>1000){time--;last=now;if(time<=0){msg="FULL TIME "+score[0]+"-"+score[1];msgT=now+2500;score=[0,0];time=90;reset(0)}}
+if(now>msgT)msg="";
 topEl.textContent="YOU "+score[0]+" - "+score[1]+" CPU   "+time;
-if(owner&&blue.includes(owner))me=owner;
-else me=nearest(blue,ball);
-me.x+=joy.x*3.2;me.y+=joy.y*3.2;
-blue.forEach(p=>{if(p!==me)move(p,p.hx+(ball.y-280)*0.25,p.hy+(ball.y-280)*0.35,1.2)});
+me=(owner&&blue.includes(owner))?owner:nearest(blue.slice(1),ball);
+me.x+=joy.x*3.2;me.y+=joy.y*3.2;if(joy.x||joy.y)me.run+=0.35;
+blue[0].x+=(Math.max(155,Math.min(225,ball.x))-blue[0].x)*0.12;
+red[0].x+=(Math.max(155,Math.min(225,ball.x))-red[0].x)*0.12;
+blue.forEach((p,i)=>{if(p!==me&&i>0)move(p,p.hx+(ball.y-280)*0.2,p.hy+(ball.y-280)*0.3,1.1)});
 red.forEach((p,i)=>{
-if(owner&&blue.includes(owner)&&i>0&&p===nearest(red.slice(1),owner))move(p,owner.x,owner.y,2.1);
-else if(owner===p)move(p,190,H,2.0);
-else move(p,p.hx+(ball.y-280)*0.25,p.hy+(ball.y-280)*0.35,1.2);
+if(i===0)return;
+if(owner&&blue.includes(owner)&&p===nearest(red.slice(1),owner))move(p,owner.x,owner.y,1.55);
+else if(owner===p)move(p,190,H,1.6);
+else move(p,p.hx+(ball.y-280)*0.2,p.hy+(ball.y-280)*0.3,1.0);
 });
 if(owner){
-ball.x=owner.x;ball.y=owner.y+(blue.includes(owner)?-16:16);ball.vx=0;ball.vy=0;
+ball.x=owner.x;ball.y=owner.y+(blue.includes(owner)?-20:20);ball.vx=0;ball.vy=0;
 let opp=blue.includes(owner)?red:blue;
-opp.forEach(p=>{if(dist(p,owner)<20&&Math.random()<0.03)owner=p});
-if(owner&&red.includes(owner)&&owner.y>H-90&&Math.random()<0.05){owner=null;ball.vx=(Math.random()*4-2);ball.vy=7}
+opp.forEach(p=>{if(dist(p,owner)<20&&Math.random()<0.012)owner=p});
+if(owner&&red.includes(owner)&&owner.y>H-110&&Math.random()<0.04){owner=null;ball.vx=Math.random()*4-2;ball.vy=6.5}
 }else{
 ball.x+=ball.vx;ball.y+=ball.vy;ball.vx*=0.98;ball.vy*=0.98;
-[...blue,...red].forEach(p=>{if(dist(p,ball)<20&&Math.hypot(ball.vx,ball.vy)<6)owner=p});
+[...blue,...red].forEach(p=>{if(dist(p,ball)<20&&Math.hypot(ball.vx,ball.vy)<6.5)owner=p});
 }
-if(ball.y<12&&ball.x>150&&ball.x<230)goal(0);
-if(ball.y>H-12&&ball.x>150&&ball.x<230)goal(1);
+if(ball.y<12&&ball.x>150&&ball.x<230&&!msg)goal(0);
+if(ball.y>H-12&&ball.x>150&&ball.x<230&&!msg)goal(1);
 ball.x=Math.max(12,Math.min(W-12,ball.x));ball.y=Math.max(12,Math.min(H-12,ball.y));
-[...blue,...red].forEach(p=>{p.x=Math.max(20,Math.min(W-20,p.x));p.y=Math.max(25,Math.min(H-25,p.y))});
+[...blue,...red].forEach(p=>{p.x=Math.max(20,Math.min(W-20,p.x));p.y=Math.max(30,Math.min(H-25,p.y))});
 draw();requestAnimationFrame(update);
 }
 update();
 document.getElementById("pass").onclick=()=>{
-if(owner&&blue.includes(owner)){let t=nearest(blue.filter(p=>p!==owner),{x:owner.x,y:owner.y-120});owner=null;ball.vx=(t.x-ball.x)/18;ball.vy=(t.y-ball.y)/18}
+if(owner&&blue.includes(owner)){let t=nearest(blue.slice(1).filter(p=>p!==owner),{x:owner.x,y:owner.y-120});owner=null;ball.vx=(t.x-ball.x)/18;ball.vy=(t.y-ball.y)/18}
 };
 document.getElementById("shoot").onclick=()=>{
 if(owner&&blue.includes(owner)){owner=null;ball.vx=(190-ball.x)/16+(Math.random()*2-1);ball.vy=-9}
 };
 let joyEl=document.getElementById("joy"),stick=document.getElementById("stick"),drag=false;
-joyEl.addEventListener("touchstart",e=>{drag=true});
+joyEl.addEventListener("touchstart",()=>drag=true);
 addEventListener("touchend",()=>{drag=false;joy={x:0,y:0};stick.style.left="35px";stick.style.top="35px"});
 addEventListener("touchmove",e=>{
 if(!drag)return;let r=joyEl.getBoundingClientRect(),t=e.touches[0];
