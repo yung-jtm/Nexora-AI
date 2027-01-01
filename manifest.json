@@ -8,9 +8,9 @@
   "theme_color": "#0b0f1a",
   "icons": [
     {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "IMG-20270101-WA0097.webp",
+      "sizes": "1024x1024",
+      "type": "image/webp",
       "purpose": "any maskable"
     }
   ]
