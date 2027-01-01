@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Mini eFootball</title>
+<style>
+body{margin:0;background:#111;color:#fff;font-family:Arial;text-align:center;overflow:hidden}
+#top{padding:8px;font-size:20px;font-weight:bold}
+canvas{background:#1a8f3c;display:block;margin:auto;touch-action:none}
+button{position:fixed;bottom:25px;width:75px;height:75px;border-radius:50%;border:0;font-weight:bold;font-size:16px}
+#pass{right:105px;background:#fff}
+#shoot{right:15px;background:#ffd400}
+#joy{position:fixed;left:20px;bottom:25px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.25)}
+#stick{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#fff}
+</style></head><body>
+<div id="top">YOU 0 - 0 CPU &nbsp; 90</div>
+<canvas id="c" width="380" height="560"></canvas>
+<div id="joy"><div id="stick"></div></div>
+<button id="pass">PASS</button><button id="shoot">SHOOT</button>
+<script>
+const cv=document.getElementById("c"),x=cv.getContext("2d"),topEl=document.getElementById("top");
+let W=380,H=560,score=[0,0],time=90,last=Date.now(),joy={x:0,y:0},owner=null,ball={x:190,y:280,vx:0,vy:0};
+function team(c,ys){return ys.map((p,i)=>({x:p[0],y:p[1],hx:p[0],hy:p[1],c:c}))}
+let blue,red,me;
+function reset(kick){
+blue=team("blue",[[190,500],[70,420],[310,420],[120,330],[260,330]]);
+red=team("red",[[190,60],[70,140],[310,140],[120,230],[260,230]]);
+ball={x:190,y:280,vx:0,vy:0};owner=kick?red[3]:blue[3];me=blue[3];
+}
+reset(0);
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function nearest(list,p){return list.slice().sort((a,b)=>dist(a,p)-dist(b,p))[0]}
+function move(p,tx,ty,s){let d=Math.hypot(tx-p.x,ty-p.y);if(d>2){p.x+=(tx-p.x)/d*s;p.y+=(ty-p.y)/d*s}}
+function draw(){
+x.clearRect(0,0,W,H);
+x.strokeStyle="#fff";x.lineWidth=3;x.strokeRect(15,15,W-30,H-30);
+x.beginPath();x.moveTo(15,H/2);x.lineTo(W-15,H/2);x.stroke();
+x.beginPath();x.arc(W/2,H/2,55,0,7);x.stroke();
+x.strokeRect(110,15,160,70);x.strokeRect(110,H-85,160,70);
+x.fillStyle="#fff";x.fillRect(150,5,80,10);x.fillRect(150,H-15,80,10);
+[...blue,...red].forEach(p=>{
+x.beginPath();x.arc(p.x,p.y,14,0,7);x.fillStyle=p.c;x.fill();
+x.strokeStyle=p===me?"yellow":"#fff";x.lineWidth=p===me?4:2;x.stroke();
+});
+x.beginPath();x.arc(ball.x,ball.y,8,0,7);x.fillStyle="#fff";x.fill();x.strokeStyle="#000";x.stroke();
+}
+function goal(i){score[i]++;alert(i?"CPU GOAL":"GOAL! ⚽");reset(i?0:1)}
+function update(){
+let now=Date.now();if(now-last>1000){time--;last=now;if(time<=0){alert("FULL TIME "+score[0]+"-"+score[1]);score=[0,0];time=90;reset(0)}}
+topEl.textContent="YOU "+score[0]+" - "+score[1]+" CPU   "+time;
+if(owner&&blue.includes(owner))me=owner;
+else me=nearest(blue,ball);
+me.x+=joy.x*3.2;me.y+=joy.y*3.2;
+blue.forEach(p=>{if(p!==me)move(p,p.hx+(ball.y-280)*0.25,p.hy+(ball.y-280)*0.35,1.2)});
+red.forEach((p,i)=>{
+if(owner&&blue.includes(owner)&&i>0&&p===nearest(red.slice(1),owner))move(p,owner.x,owner.y,2.1);
+else if(owner===p)move(p,190,H,2.0);
+else move(p,p.hx+(ball.y-280)*0.25,p.hy+(ball.y-280)*0.35,1.2);
+});
+if(owner){
+ball.x=owner.x;ball.y=owner.y+(blue.includes(owner)?-16:16);ball.vx=0;ball.vy=0;
+let opp=blue.includes(owner)?red:blue;
+opp.forEach(p=>{if(dist(p,owner)<20&&Math.random()<0.03)owner=p});
+if(owner&&red.includes(owner)&&owner.y>H-90&&Math.random()<0.05){owner=null;ball.vx=(Math.random()*4-2);ball.vy=7}
+}else{
+ball.x+=ball.vx;ball.y+=ball.vy;ball.vx*=0.98;ball.vy*=0.98;
+[...blue,...red].forEach(p=>{if(dist(p,ball)<20&&Math.hypot(ball.vx,ball.vy)<6)owner=p});
+}
+if(ball.y<12&&ball.x>150&&ball.x<230)goal(0);
+if(ball.y>H-12&&ball.x>150&&ball.x<230)goal(1);
+ball.x=Math.max(12,Math.min(W-12,ball.x));ball.y=Math.max(12,Math.min(H-12,ball.y));
+[...blue,...red].forEach(p=>{p.x=Math.max(20,Math.min(W-20,p.x));p.y=Math.max(25,Math.min(H-25,p.y))});
+draw();requestAnimationFrame(update);
+}
+update();
+document.getElementById("pass").onclick=()=>{
+if(owner&&blue.includes(owner)){let t=nearest(blue.filter(p=>p!==owner),{x:owner.x,y:owner.y-120});owner=null;ball.vx=(t.x-ball.x)/18;ball.vy=(t.y-ball.y)/18}
+};
+document.getElementById("shoot").onclick=()=>{
+if(owner&&blue.includes(owner)){owner=null;ball.vx=(190-ball.x)/16+(Math.random()*2-1);ball.vy=-9}
+};
+let joyEl=document.getElementById("joy"),stick=document.getElementById("stick"),drag=false;
+joyEl.addEventListener("touchstart",e=>{drag=true});
+addEventListener("touchend",()=>{drag=false;joy={x:0,y:0};stick.style.left="35px";stick.style.top="35px"});
+addEventListener("touchmove",e=>{
+if(!drag)return;let r=joyEl.getBoundingClientRect(),t=e.touches[0];
+let dx=t.clientX-(r.left+55),dy=t.clientY-(r.top+55),d=Math.hypot(dx,dy)||1,m=Math.min(d,40);
+joy.x=dx/d*(m/40);joy.y=dy/d*(m/40);
+stick.style.left=(35+joy.x*35)+"px";stick.style.top=(35+joy.y*35)+"px";
+});
+</script></body></html>
